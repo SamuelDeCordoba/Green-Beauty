@@ -1,0 +1,487 @@
+{
+  "name": "Green Beauty - Detección de tendencias y desarrollo de producto",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "cc64cc6d-9311-4e38-b7c9-b0d59fb35576",
+      "name": "Inicio: escucha de tendencias",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://dummyjson.com/products/1",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "select",
+              "value": "id,title,description,category,tags,price,rating"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b850622f-f99f-4efd-a02a-beea2f299592",
+      "name": "Detección de tendencia",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1264,
+        1040
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e2000000-0000-4000-8000-000000000001",
+              "name": "tendencia",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "e2000000-0000-4000-8000-000000000002",
+              "name": "categoria",
+              "value": "={{ $json.category }}",
+              "type": "string"
+            },
+            {
+              "id": "e2000000-0000-4000-8000-000000000003",
+              "name": "tags_sostenibilidad",
+              "value": "={{ ['vegano','vegan','cruelty-free','biodegradable','reciclable','refill','organic','organico'].filter(k => ($json.description + ' ' + $json.tags.join(' ')).toLowerCase().includes(k)) }}",
+              "type": "array"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "9325297a-1ce1-4405-bba1-d043879ae778",
+      "name": "Extracción de tags",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1488,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e3000000-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.tags_sostenibilidad.length }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "de62a489-70d5-4a0b-93a1-4234e20625d0",
+      "name": "¿Cumple estándares Green Beauty?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1712,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e4000000-0000-4000-8000-000000000001",
+              "name": "estado",
+              "value": "archivada",
+              "type": "string"
+            },
+            {
+              "id": "e4000000-0000-4000-8000-000000000002",
+              "name": "motivo",
+              "value": "No cumple estándares Green Beauty",
+              "type": "string"
+            },
+            {
+              "id": "e4000000-0000-4000-8000-000000000003",
+              "name": "fecha_archivo",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "70bacf9a-3761-42b6-822e-9389d7bd674b",
+      "name": "Archivar tendencia",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1936,
+        848
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "14a5a221-ab3d-4874-8ba5-5be9b040532b",
+      "name": "Fin: proceso finalizado",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e5000000-0000-4000-8000-000000000001",
+              "name": "intento",
+              "value": "={{ ($json.intento ?? 0) + 1 }}",
+              "type": "number"
+            },
+            {
+              "id": "e5000000-0000-4000-8000-000000000002",
+              "name": "formula_id",
+              "value": "={{ 'F-' + String(($json.intento ?? 0) + 1).padStart(3, '0') }}",
+              "type": "string"
+            },
+            {
+              "id": "e5000000-0000-4000-8000-000000000003",
+              "name": "estado",
+              "value": "formula_generada",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "eabe7517-083d-47c5-a4dc-162004332eb0",
+      "name": "Generar fórmula",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1936,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e6000000-0000-4000-8000-000000000001",
+              "name": "calidad",
+              "value": "={{ Math.min(100, 55 + $json.intento * 15) }}",
+              "type": "number"
+            },
+            {
+              "id": "e6000000-0000-4000-8000-000000000002",
+              "name": "margen",
+              "value": "={{ 30 + $json.intento * 10 }}",
+              "type": "number"
+            },
+            {
+              "id": "e6000000-0000-4000-8000-000000000003",
+              "name": "costo_unitario",
+              "value": "={{ Math.round($json.price * (1 - (30 + $json.intento * 10) / 100) * 100) / 100 }}",
+              "type": "number"
+            },
+            {
+              "id": "e6000000-0000-4000-8000-000000000004",
+              "name": "estado",
+              "value": "resultados_registrados",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "68dc9c3a-7f66-4f1d-9ec2-168cf272f8f4",
+      "name": "Registrar resultados",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2160,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e7000000-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.calidad }}",
+              "rightValue": 80,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "e7000000-0000-4000-8000-000000000002",
+              "leftValue": "={{ $json.margen }}",
+              "rightValue": 40,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f0d3849f-163b-4130-9b5f-6362ebb9fdb6",
+      "name": "¿Cumple umbral de calidad y margen?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2384,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e8000000-0000-4000-8000-000000000001",
+              "name": "estado",
+              "value": "en_reformulacion",
+              "type": "string"
+            },
+            {
+              "id": "e8000000-0000-4000-8000-000000000002",
+              "name": "nota",
+              "value": "={{ 'Intento ' + $json.intento + ' no cumplió calidad/margen. Reformular.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "998c2fc8-f635-4c98-9c12-aba8a0a2c24a",
+      "name": "Enviar a reformulación",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2608,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dummyjson.com/carts/add",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ userId: 1, products: [ { id: $json.id, quantity: 500 } ] }) }}",
+        "options": {}
+      },
+      "id": "8fbd7046-b03f-4852-94c2-5ee3d4459ce4",
+      "name": "Orden de producción",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2608,
+        1040
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {},
+      "id": "f03de653-5b27-4aac-a69f-be3402630fcc",
+      "name": "Fin: producto lanzado",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2832,
+        1040
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Inicio: escucha de tendencias": {
+      "main": [
+        [
+          {
+            "node": "Detección de tendencia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detección de tendencia": {
+      "main": [
+        [
+          {
+            "node": "Extracción de tags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extracción de tags": {
+      "main": [
+        [
+          {
+            "node": "¿Cumple estándares Green Beauty?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Cumple estándares Green Beauty?": {
+      "main": [
+        [
+          {
+            "node": "Generar fórmula",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archivar tendencia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archivar tendencia": {
+      "main": [
+        [
+          {
+            "node": "Fin: proceso finalizado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar fórmula": {
+      "main": [
+        [
+          {
+            "node": "Registrar resultados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar resultados": {
+      "main": [
+        [
+          {
+            "node": "¿Cumple umbral de calidad y margen?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Cumple umbral de calidad y margen?": {
+      "main": [
+        [
+          {
+            "node": "Orden de producción",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar a reformulación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar a reformulación": {
+      "main": [
+        [
+          {
+            "node": "Generar fórmula",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Orden de producción": {
+      "main": [
+        [
+          {
+            "node": "Fin: producto lanzado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "198c902d-6dd8-46b5-9899-a028b3010d61",
+  "meta": {
+    "instanceId": "82eb52befe19714cdbc1b3161f47fffc539b92f25a6f74c13f15981bc26c732f"
+  },
+  "nodeGroups": [],
+  "id": "9yVw7Izj0D96lw1f",
+  "tags": []
+}
